@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>論理回路 真理値表 ビルダー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-white min-h-screen flex flex-col items-center py-8 px-4">
+  <h1 class="text-3xl font-bold mb-2 text-green-400">⚡ 論理回路 真理値表ビルダー</h1>
+  <p class="text-gray-400 mb-6 text-sm">論理式を入力するか、ゲートをクリックして真理値表を自動生成</p>
+
+  <!-- Editor Area -->
+  <div class="w-full max-w-2xl bg-gray-900 rounded-2xl p-6 mb-6 shadow-xl">
+    <!-- Variable selector -->
+    <div class="flex gap-4 items-center mb-4" role="group" aria-label="入力変数数の選択">
+      <span class="text-sm text-gray-400">変数:</span>
+      <label class="text-sm cursor-pointer"><input type="radio" name="varCount" value="1" class="accent-green-400 mr-1" aria-label="変数1個（Aのみ）"> A</label>
+      <label class="text-sm cursor-pointer"><input type="radio" name="varCount" value="2" checked class="accent-green-400 mr-1" aria-label="変数2個（A,B）"> A, B</label>
+      <label class="text-sm cursor-pointer"><input type="radio" name="varCount" value="3" class="accent-green-400 mr-1" aria-label="変数3個（A,B,C）"> A, B, C</label>
+    </div>
+
+    <!-- Gate buttons -->
+    <div class="mb-4">
+      <div class="text-sm text-gray-400 mb-2">ゲートをクリックして式に挿入:</div>
+      <div class="flex gap-2 flex-wrap" role="group" aria-label="論理ゲートの挿入">
+        <button onclick="insertGate('AND')" class="px-3 py-1 bg-blue-700 hover:bg-blue-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" aria-label="ANDゲートを挿入">AND</button>
+        <button onclick="insertGate('OR')" class="px-3 py-1 bg-green-700 hover:bg-green-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-green-400" aria-label="ORゲートを挿入">OR</button>
+        <button onclick="insertGate('NOT')" class="px-3 py-1 bg-yellow-700 hover:bg-yellow-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400" aria-label="NOTゲートを挿入">NOT</button>
+        <button onclick="insertGate('XOR')" class="px-3 py-1 bg-purple-700 hover:bg-purple-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="XORゲートを挿入">XOR</button>
+        <button onclick="insertGate('NAND')" class="px-3 py-1 bg-orange-700 hover:bg-orange-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" aria-label="NANDゲートを挿入">NAND</button>
+        <button onclick="insertGate('NOR')" class="px-3 py-1 bg-red-700 hover:bg-red-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-red-400" aria-label="NORゲートを挿入">NOR</button>
+        <span class="text-gray-600 self-center">|</span>
+        <button onclick="insertGate('A')" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">A</button>
+        <button onclick="insertGate('B')" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">B</button>
+        <button onclick="insertGate('C')" id="btnC" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">C</button>
+        <button onclick="insertGate('(')" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">(</button>
+        <button onclick="insertGate(')')" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded font-mono text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">)</button>
+      </div>
+    </div>
+
+    <!-- Formula input -->
+    <div class="mb-4">
+      <label for="formulaInput" class="text-sm text-gray-400 block mb-1">論理式:</label>
+      <div class="flex gap-2">
+        <input id="formulaInput" type="text" value="AND(A, B)"
+          class="flex-1 px-3 py-2 bg-gray-800 border border-gray-600 rounded font-mono text-sm focus:outline-none focus:border-green-400"
+          aria-label="論理式を入力（例: AND(A, B)、NOT(OR(A, B))）"
+          oninput="buildTable()">
+        <button onclick="clearFormula()"
+          class="px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm focus:outline-none focus:ring-2 focus:ring-gray-400"
+          aria-label="論理式をクリア">クリア</button>
+      </div>
+      <div class="text-xs text-gray-500 mt-1">例: AND(A,B) / OR(NOT(A), B) / XOR(AND(A,B), C) / NAND(A,B)</div>
+    </div>
+
+    <!-- Presets -->
+    <div class="flex gap-2 flex-wrap mb-4">
+      <span class="text-xs text-gray-400 self-center">プリセット:</span>
+      <button onclick="setPreset('AND(A, B)')" class="text-xs px-2 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-gray-400">A AND B</button>
+      <button onclick="setPreset('OR(A, B)')" class="text-xs px-2 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-gray-400">A OR B</button>
+      <button onclick="setPreset('NOT(A)')" class="text-xs px-2 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-gray-400">NOT A</button>
+      <button onclick="setPreset('XOR(A, B)')" class="text-xs px-2 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-gray-400">A XOR B</button>
+      <button onclick="setPreset('NAND(A, B)')" class="text-xs px-2 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-gray-400">A NAND B</button>
+      <button onclick="setPreset('NOR(A, B)')" class="text-xs px-2 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-gray-400">A NOR B</button>
+      <button onclick="setPreset('OR(NOT(A), B)')" class="text-xs px-2 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-gray-400">含意(A→B)</button>
+      <button onclick="setPreset('AND(OR(A, B), NOT(AND(A, B)))')" class="text-xs px-2 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-gray-400">排他的OR（複合）</button>
+      <button onclick="setPreset('OR(AND(A, B), AND(B, C), AND(A, C))')" class="text-xs px-2 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-gray-400">多数決(A,B,C)</button>
+    </div>
+
+    <!-- Error -->
+    <div id="errorMsg" class="hidden text-red-400 text-sm mb-3" role="alert" aria-live="polite"></div>
+
+    <!-- Canonical form + copy -->
+    <div id="canonicalArea" class="hidden mb-4 bg-gray-800 rounded-lg px-4 py-3">
+      <div class="flex justify-between items-center">
+        <div class="text-xs text-gray-400">正規論理式（判定）:</div>
+        <button id="copyBtn" onclick="copyFormula()"
+          class="text-xs px-2 py-1 bg-green-800 hover:bg-green-700 rounded focus:outline-none focus:ring-2 focus:ring-green-400"
+          aria-label="論理式をコピーする">コピー</button>
+      </div>
+      <div id="canonicalDisplay" class="font-mono text-green-300 text-sm mt-1 break-all"></div>
+    </div>
+  </div>
+
+  <!-- Truth Table -->
+  <div class="w-full max-w-2xl bg-gray-900 rounded-2xl p-6 shadow-xl">
+    <h2 class="text-lg font-bold text-green-400 mb-4">真理値表</h2>
+    <div id="tableArea" class="overflow-x-auto" role="region" aria-label="真理値表">
+      <div class="text-gray-500 text-sm">式を入力すると真理値表が自動生成されます</div>
+    </div>
+  </div>
+
+  <script>
+    // ======= Parser =======
+    // Tokenizer
+    function tokenize(expr) {
+      const tokens = [];
+      let i = 0;
+      while (i < expr.length) {
+        if (/\s/.test(expr[i])) { i++; continue; }
+        if (expr[i] === '(' || expr[i] === ')' || expr[i] === ',') {
+          tokens.push(expr[i]); i++; continue;
+        }
+        let j = i;
+        while (j < expr.length && /[A-Z0-9]/.test(expr[j])) j++;
+        if (j > i) {
+          tokens.push(expr.substring(i, j));
+          i = j;
+        } else {
+          i++;
+        }
+      }
+      return tokens;
+    }
+
+    const GATES = new Set(['AND', 'OR', 'NOT', 'XOR', 'NAND', 'NOR']);
+    const VARS = new Set(['A', 'B', 'C']);
+
+    // Recursive descent parser → AST
+    function parse(tokens) {
+      let pos = 0;
+
+      function parseExpr() {
+        const tok = tokens[pos];
+        if (tok === undefined) throw new Error('式が不完全です');
+
+        if (GATES.has(tok)) {
+          pos++; // consume gate name
+          if (tokens[pos] !== '(') throw new Error(`'(' expected after ${tok}`);
+          pos++; // consume '('
+          const args = [];
+          while (tokens[pos] !== ')') {
+            if (tokens[pos] === ',') { pos++; continue; }
+            args.push(parseExpr());
+          }
+          pos++; // consume ')'
+          const minArgs = tok === 'NOT' ? 1 : 2;
+          if (tok === 'NOT' && args.length !== 1) throw new Error('NOT は引数1つ');
+          if (tok !== 'NOT' && args.length < 2) throw new Error(`${tok} は引数2つ以上`);
+          return { type: 'gate', gate: tok, args };
+        }
+
+        if (VARS.has(tok)) {
+          pos++;
+          return { type: 'var', name: tok };
+        }
+
+        if (tok === '0' || tok === '1') {
+          pos++;
+          return { type: 'lit', value: tok === '1' };
+        }
+
+        throw new Error(`不明なトークン: ${tok}`);
+      }
+
+      const ast = parseExpr();
+      if (pos < tokens.length) throw new Error('式の後に余分な文字があります');
+      return ast;
+    }
+
+    // Evaluate AST with variable bindings
+    function evaluate(node, bindings) {
+      switch (node.type) {
+        case 'var': return bindings[node.name];
+        case 'lit': return node.value;
+        case 'gate': {
+          const vals = node.args.map(a => evaluate(a, bindings));
+          switch (node.gate) {
+            case 'AND': return vals.every(Boolean);
+            case 'OR': return vals.some(Boolean);
+            case 'NOT': return !vals[0];
+            case 'XOR': return vals.reduce((a, b) => a ^ b ? true : false);
+            case 'NAND': return !vals.every(Boolean);
+            case 'NOR': return !vals.some(Boolean);
+          }
+        }
+      }
+    }
+
+    // AST → readable formula
+    function astToString(node) {
+      if (node.type === 'var') return node.name;
+      if (node.type === 'lit') return node.value ? '1' : '0';
+      if (node.type === 'gate') {
+        if (node.gate === 'NOT') return `NOT(${astToString(node.args[0])})`;
+        return `${node.gate}(${node.args.map(astToString).join(', ')})`;
+      }
+    }
+
+    // ======= State =======
+    let varCount = 2;
+
+    document.querySelectorAll('input[name="varCount"]').forEach(r => {
+      r.addEventListener('change', () => {
+        varCount = parseInt(r.value);
+        document.getElementById('btnC').disabled = varCount < 3;
+        document.getElementById('btnC').classList.toggle('opacity-40', varCount < 3);
+        buildTable();
+      });
+    });
+
+    // ======= Table Builder =======
+    function buildTable() {
+      const formula = document.getElementById('formulaInput').value.trim();
+      const errEl = document.getElementById('errorMsg');
+      const canonicalArea = document.getElementById('canonicalArea');
+      const tableArea = document.getElementById('tableArea');
+
+      if (!formula) {
+        errEl.classList.add('hidden');
+        canonicalArea.classList.add('hidden');
+        tableArea.innerHTML = '<div class="text-gray-500 text-sm">式を入力してください</div>';
+        return;
+      }
+
+      let ast;
+      try {
+        const tokens = tokenize(formula);
+        ast = parse(tokens);
+        errEl.classList.add('hidden');
+      } catch (e) {
+        errEl.textContent = '⚠ ' + e.message;
+        errEl.classList.remove('hidden');
+        canonicalArea.classList.add('hidden');
+        tableArea.innerHTML = '';
+        return;
+      }
+
+      // Check variables used
+      const vars = ['A', 'B', 'C'].slice(0, varCount);
+
+      // Canonical form
+      canonicalArea.classList.remove('hidden');
+      document.getElementById('canonicalDisplay').textContent = astToString(ast);
+
+      // Generate truth table
+      const rowCount = Math.pow(2, varCount);
+      const rows = [];
+      for (let i = 0; i < rowCount; i++) {
+        const bindings = {};
+        vars.forEach((v, vi) => {
+          bindings[v] = !!(i >> (varCount - 1 - vi) & 1);
+        });
+        let result;
+        try {
+          result = evaluate(ast, bindings);
+        } catch {
+          result = null;
+        }
+        rows.push({ bindings, result });
+      }
+
+      // Render table
+      const table = document.createElement('table');
+      table.className = 'w-full text-sm border-collapse';
+      table.setAttribute('aria-label', '真理値表');
+
+      const thead = document.createElement('thead');
+      const headerRow = document.createElement('tr');
+      vars.forEach(v => {
+        const th = document.createElement('th');
+        th.className = 'border border-gray-700 px-4 py-2 bg-gray-800 text-green-300 font-mono';
+        th.textContent = v;
+        th.setAttribute('scope', 'col');
+        headerRow.appendChild(th);
+      });
+      const thOut = document.createElement('th');
+      thOut.className = 'border border-gray-700 px-4 py-2 bg-gray-800 text-yellow-300 font-mono';
+      thOut.textContent = 'OUT';
+      thOut.setAttribute('scope', 'col');
+      headerRow.appendChild(thOut);
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      rows.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-gray-800 transition';
+        vars.forEach(v => {
+          const td = document.createElement('td');
+          td.className = 'border border-gray-700 px-4 py-2 text-center font-mono text-gray-300';
+          td.textContent = row.bindings[v] ? '1' : '0';
+          tr.appendChild(td);
+        });
+        const tdOut = document.createElement('td');
+        tdOut.className = 'border border-gray-700 px-4 py-2 text-center font-mono font-bold text-xl ' + (row.result ? 'text-green-400' : 'text-red-400');
+        tdOut.textContent = row.result === null ? '?' : (row.result ? '1' : '0');
+        tr.appendChild(tdOut);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+
+      tableArea.innerHTML = '';
+      tableArea.appendChild(table);
+
+      // Summary
+      const trueCount = rows.filter(r => r.result === true).length;
+      const summary = document.createElement('div');
+      summary.className = 'mt-3 text-xs text-gray-400';
+      summary.textContent = `真: ${trueCount}行 / 偽: ${rowCount - trueCount}行 / 合計: ${rowCount}行`;
+      tableArea.appendChild(summary);
+    }
+
+    function insertGate(g) {
+      const input = document.getElementById('formulaInput');
+      const pos = input.selectionStart;
+      const val = input.value;
+      const toInsert = GATES.has(g) ? `${g}(, )` : g;
+      input.value = val.substring(0, pos) + toInsert + val.substring(pos);
+      input.focus();
+      input.selectionStart = input.selectionEnd = pos + toInsert.length;
+      buildTable();
+    }
+
+    function clearFormula() {
+      document.getElementById('formulaInput').value = '';
+      buildTable();
+    }
+
+    function setPreset(formula) {
+      document.getElementById('formulaInput').value = formula;
+      // Auto-detect variable count
+      const hasC = formula.includes('C');
+      const hasB = formula.includes('B');
+      if (hasC) {
+        varCount = 3;
+        document.querySelector('input[name="varCount"][value="3"]').checked = true;
+      } else if (hasB) {
+        varCount = 2;
+        document.querySelector('input[name="varCount"][value="2"]').checked = true;
+      } else {
+        varCount = 1;
+        document.querySelector('input[name="varCount"][value="1"]').checked = true;
+      }
+      document.getElementById('btnC').disabled = varCount < 3;
+      document.getElementById('btnC').classList.toggle('opacity-40', varCount < 3);
+      buildTable();
+    }
+
+    function copyFormula() {
+      const text = document.getElementById('canonicalDisplay').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = 'コピー済！';
+        setTimeout(() => btn.textContent = 'コピー', 1500);
+      });
+    }
+
+    // Init
+    buildTable();
+  </script>
+</body>
+</html>
